@@ -1,0 +1,10 @@
+#!name=锅圈食汇签到与积分任务
+#!desc=获取锅圈食汇登录凭证，每日 08:20 自动签到、浏览并领取可完成积分任务
+#!author=TG@ZenMoFiShi（原 QX 脚本），Loon 适配
+
+[Script]
+http-request ^https:\/\/apigw\.zzgqsh\.com\/mapp\/req\/customer\.(signInList|taskGroup) script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/GQSH.js,tag=锅圈获取凭证,requires-body=false,timeout=10,enable=true
+cron "20 8 * * *" script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/GQSH.js,tag=锅圈签到与积分任务,timeout=300,enable=true
+
+[MitM]
+hostname = apigw.zzgqsh.com
