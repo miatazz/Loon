@@ -1,6 +1,7 @@
 /*
 @Name：锅圈食汇（Loon 版）
 @Author：TG@ZenMoFiShi（原 QX 脚本），Loon 适配
+@Notice：本脚本仅供个人学习与自用，版权归原作者所有；如有侵权，请联系删除，将立即删除相关文件，必要时删库。
 
 [Script]
 http-request ^https:\/\/apigw\.zzgqsh\.com\/mapp\/req\/customer\.(signInList|taskGroup) script-path=GQSH.loon.js,tag=锅圈获取凭证,requires-body=false,timeout=10,enable=true
