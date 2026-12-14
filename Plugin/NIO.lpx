@@ -1,11 +1,11 @@
-#!name=蔚来签到与惊喜商城
-#!desc=获取蔚来登录凭据，每日 08:40 自动签到并完成惊喜商城浏览任务。仅供个人学习与自用，版权归原作者所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
+#!name=蔚来签到与惊喜商城（多账号）
+#!desc=多账号版：依次切换账号打开蔚来 App 福利中心抓取，按账号分别保存互不覆盖（旧单账号自动迁移）；每日 08:40 依次执行全部账号签到与惊喜商城浏览任务，汇总通知。仅供个人学习与自用，版权归原作者所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
 #!author=TG@ZenMoFiShi（原 QX 脚本），Loon 适配
 
 [Script]
 http-request ^https:\/\/gateway-front-external\.nio\.com\/moat\/2001244\/n\/c\/csd-config\/config script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/NIO.js,tag=蔚来获取凭据,requires-body=false,timeout=10,enable=true
 http-request ^https:\/\/app\.nio\.com\/n\/c\/award\/v2\/checkin script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/NIO.js,tag=蔚来获取凭据,requires-body=false,timeout=10,enable=true
-cron "40 8 * * *" script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/NIO.js,tag=蔚来签到与惊喜商城,timeout=300,enable=true
+cron "40 8 * * *" script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/NIO.js,tag=蔚来签到与惊喜商城,timeout=600,enable=true
 
 [MitM]
 hostname = app.nio.com, gateway-front-external.nio.com
