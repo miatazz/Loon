@@ -318,19 +318,34 @@ public_features: {}
 }, auth, ua));
 if (!nioOk(recommend)) throw nioStageError("recommend", "惊喜商城商品获取失败：", recommend);
 const feeds = recommend.data && Array.isArray(recommend.data.feed_list)? recommend.data.feed_list: [];
-const product = feeds.map(x => x.feed_detail || {}).find(x => x.spu_code);
-if (!product) throw new Error("惊喜商城暂未返回可浏览商品");
-
+const firstFeed = feeds.length && feeds[0] && typeof feeds[0] === "object"? feeds[0]: {};
+const firstDetail = firstFeed.feed_detail && typeof firstFeed.feed_detail === "object"? firstFeed.feed_detail: {};
+console.log(NIO_NAME + " 惊喜商城推荐 result_code=" + String(recommend.result_code || recommend.resultCode || "unknown") + " feed_list=" + feeds.length + " 首项字段=" + Object.keys(firstFeed).join(",") + " feed_detail字段=" + Object.keys(firstDetail).join(","));
+let product = null;
+for (const item of feeds) {
+if (!item || typeof item !== "object") continue;
+const detail = item.feed_detail && typeof item.feed_detail === "object"? item.feed_detail: {};
+const merged = Object.assign({}, item, detail);
+const resourceId = merged.spu_code || merged.spuCode || merged.product_code || merged.resource_id || merged.id;
+if (resourceId !== undefined && resourceId !== null && String(resourceId).trim() !== "") {
+product = { resource_id: String(resourceId), name: String(merged.product_name || merged.name || merged.title || resourceId) };
+break;
+}
+}
+if (!product) {
+lines.push("惊喜商城：暂无可浏览商品，已跳过");
+} else {
 const now = Math.floor(Date.now() / 1000);
 const view = await nioCall("mall_view", "商城浏览任务失败：", () => nioFetch("/c/award_cn/checkin", "POST", {
 event: "life_view",
 report_time: String(now),
-resource_id: String(product.spu_code)
+resource_id: product.resource_id
 }, auth, ua, true));
 if (!nioOk(view) ||!view.data || view.data.checked_in!== true) throw nioStageError("mall_view", "商城浏览任务失败：", view);
 const stats = view.data.stats || {};
-lines.push("惊喜商城：浏览成功（" + (product.product_name || product.spu_code) + "）");
+lines.push("惊喜商城：浏览成功（" + product.name + "）");
 if (stats.continuous_days!== undefined) lines.push("商城任务：连续 " + stats.continuous_days + " 天，累计 " + (stats.accumulate_days || 0) + " 天");
+}
 
 try {
 await nioFetch("/n/a/gameplay/v1/moc/checkin_activity/card/ack", "POST", { date_str: nioDate()}, auth, ua);
