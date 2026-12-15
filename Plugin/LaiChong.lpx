@@ -1,0 +1,10 @@
+#!name=莱充每日签到与视频分享任务（多账号）
+#!desc=多账号版：依次切换账号打开莱充小程序积分任务页面抓取，按 openid 分别保存互不覆盖（旧单账号自动迁移）；每日 08:45 依次执行全部账号签到、视频与分享任务，汇总通知。仅供个人学习与自用，版权归原作者所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
+#!author=TG@ZenMoFiShi（原 QX 脚本），Loon 多账号适配
+
+[Script]
+http-request ^https:\/\/saas\.laichon\.com\/api\/app\/.* script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/LaiChong.js,tag=莱充获取凭证,requires-body=false,timeout=10,enable=true
+cron "45 8 * * *" script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/LaiChong.js,tag=莱充签到视频与分享,timeout=600,enable=true
+
+[MitM]
+hostname = saas.laichon.com
