@@ -4,15 +4,15 @@
 @Notice：仅供个人学习与自用，版权归原作者所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
 
 [Script]
-http-response ^https:\/\/ahzhyy\.ahcce\.com\/api\/+recharge-(mini-program\/mt|mobile\/app)\/auth\/(appletLogin|token|appAuth) script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/WXNWHCHD.js,tag=皖小能芜湖充换电登录抓取,requires-body=true,timeout=10,enable=true
-http-request ^https:\/\/ahzhyy\.ahcce\.com\/api\/+recharge-(mini-program\/mt|mobile\/app)\/ script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/WXNWHCHD.js,tag=皖小能芜湖充换电获取凭证,requires-body=false,timeout=10,enable=true
+http-response ^https:\/\/(?:ahzhyy|ahzhyy-xcx)\.ahcce\.com\/(?:api\/+)?recharge-(mini-program\/mt|mobile\/app)\/auth\/(appletLogin|token|appAuth) script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/WXNWHCHD.js,tag=皖小能芜湖充换电登录抓取,requires-body=true,timeout=10,enable=true
+http-request ^https:\/\/(?:ahzhyy|ahzhyy-xcx)\.ahcce\.com\/(?:api\/+)?recharge-(mini-program\/mt|mobile\/app)\/ script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/WXNWHCHD.js,tag=皖小能芜湖充换电获取凭证,requires-body=false,timeout=10,enable=true
 cron "35 8 * * *" script-path=https://raw.githubusercontent.com/miatazz/Loon/main/JS/WXNWHCHD.js,tag=皖小能芜湖充换电每日签到,timeout=600,enable=true
 
 [MitM]
-hostname = ahzhyy.ahcce.com
+hostname = ahzhyy-xcx.ahcce.com, ahzhyy.ahcce.com
 */
 
-const WXN_HOST = "https://ahzhyy.ahcce.com";
+const WXN_HOST = "https://ahzhyy-xcx.ahcce.com";
 const WXN_SM4_KEY = "1E5A3925017B5845DF475B030CC393AA";
 const WXN_SM4_IV = "AEC619E4D414A505BA56488343AD0407";
 const WXN_SALT = "DaG+ptpzB542IHnoqQtvbg==";
@@ -25,7 +25,7 @@ const WXN_PROFILES = {
         name: "芜湖充换电",
         appId: "wxeae7a544ba694d1f",
         appSecret: "e9995a7103307eb5263e5f87393d2c7b",
-        apiBase: WXN_HOST + "/api/recharge-mini-program/mt",
+        apiBase: WXN_HOST + "/recharge-mini-program/mt",
         routeBase: "/recharge-mini-program/mt",
         signBase: "/shopVipLevel",
         store: "wxn_qx_state_v1",
@@ -39,7 +39,7 @@ const WXN_PROFILES = {
         name: "皖小能",
         appId: "wx59a2ef1d6b61ab30",
         appSecret: "",
-        apiBase: WXN_HOST + "/api/recharge-mobile/app",
+        apiBase: WXN_HOST + "/recharge-mobile/app",
         routeBase: "/recharge-mobile/app",
         signBase: "/shopVip",
         store: "wxnm_qx_state_v1",
@@ -397,6 +397,10 @@ function wxnSaveAppAuth(profile, data) {
     $persistentStore.write(JSON.stringify(data), profile.store + "_appauth");
 }
 
+function wxnIsApiUrl(url) {
+    return /^https:\/\/(?:ahzhyy|ahzhyy-xcx)\.ahcce\.com\/(?:api\/+)?recharge-(?:mini-program\/mt|mobile\/app)\//.test(String(url || ""));
+}
+
 function wxnProfileByUrl(url) {
     const u = String(url || "");
     if (u.indexOf("/recharge-mini-program/mt") >= 0) return WXN_PROFILES.whchd;
@@ -687,7 +691,7 @@ async function wxnTaskRun() {
 
 function wxnCaptureRequest() {
     const url = String(($request && $request.url) || "");
-    if (url.indexOf("ahzhyy.ahcce.com") < 0) return;
+    if (!wxnIsApiUrl(url)) return;
     const headers = ($request && $request.headers) || {};
     const profile = wxnDetectProfile(url, headers);
     if (!profile) return;
@@ -720,7 +724,7 @@ function wxnCaptureRequest() {
 
 function wxnCaptureResponse() {
     const url = String(($request && $request.url) || ($response && $response.url) || "");
-    if (url.indexOf("ahzhyy.ahcce.com") < 0) return;
+    if (!wxnIsApiUrl(url)) return;
     const path = url.split("?")[0];
     if (!/\/auth\/(appletLogin|token|appAuth)$/.test(path)) return;
     const headers = ($request && $request.headers) || {};
