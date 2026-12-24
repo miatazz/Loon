@@ -1,4 +1,6 @@
 #!name=锅圈食汇签到与积分任务（多账号）
+#!icon=https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/e2/b7/0a/e2b70ae0-5e8d-b5ad-5eff-841355475e9d/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/512x512bb.jpg
+#!date=2026-12-24
 #!desc=多账号版：依次切换账号打开锅圈小程序会员/任务中心抓取，按账号分别保存互不覆盖（旧单账号自动迁移）；每日 08:20 依次执行全部账号签到、浏览并领取可完成积分任务，汇总通知。仅供个人学习与自用，版权归原作者所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
 #!author=TG@ZenMoFiShi（原 QX 脚本），Loon 适配
 
