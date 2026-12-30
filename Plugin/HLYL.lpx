@@ -1,0 +1,14 @@
+#!name = 活力伊利签到
+#!desc = 微信「伊利之家」小程序每日签到（多账号），显示日签/连签奖励、本月天数、积分与成长值。开启插件与 MitM 后打开小程序首页自动抓取登录态；登录态不能独立续期，失效重开小程序。定时 08:23 内置，不要再单独加远程定时脚本。仅供个人学习与自用，版权归原作者 TG@ZenMoFiShi 所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
+#!author = TG@ZenMoFiShi（Loon 多账号转换）
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/34/f9/7f/34f97f3c-78ed-433f-701a-9ff393a9c789/AppIcon-1x_U007emarketing-0-6-0-85-220-0.jpeg/512x512bb.jpg
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-30
+
+[Script]
+request if ${url} ~= /^https?:\/\/msmarket\.msx\.digitalyili\.com\/gateway\/api\// then script("https://raw.githubusercontent.com/miatazz/Loon/main/JS/HLYL.js") with tag="活力伊利抓取", timeout=30
+response if ${url} ~= /^https?:\/\/msmarket\.msx\.digitalyili\.com\/gateway\/api\/auth\// then script("https://raw.githubusercontent.com/miatazz/Loon/main/JS/HLYL.js") with tag="活力伊利抓取", timeout=30, requires_body=true
+cron "23 8 * * *" then script("https://raw.githubusercontent.com/miatazz/Loon/main/JS/HLYL.js") with tag="活力伊利签到", timeout=300
+
+[MitM]
+hostname = msmarket.msx.digitalyili.com
