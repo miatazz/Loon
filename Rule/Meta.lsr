@@ -1,0 +1,164 @@
+# NAME: Meta
+# AUTHOR: xxzhil/loon Muse.plugin 提取转换
+# DESCRIPTION: Meta 全家桶规则集：Facebook、Instagram、Messenger、WhatsApp、Threads、Meta AI、Muse、Oculus/Meta Quest、Workplace、开发者与广告平台。导入时策略选你的代理组（如新加坡节点）。仅供个人学习与自用，版权归原作者所有；如有侵权请联系删除。
+# UPDATE: 2026-12-30
+
+# ---------------- 一、Facebook 主站与短链 ----------------
+# 核心产品：Facebook 网页 / App / 短链 / 附件 / 支付 / 直播 / 游戏
+DOMAIN-SUFFIX,facebook.com
+DOMAIN-SUFFIX,facebook.net
+DOMAIN-SUFFIX,facebook.org
+DOMAIN-SUFFIX,fb.com
+DOMAIN-SUFFIX,fb.me
+DOMAIN-SUFFIX,fb.watch
+DOMAIN-SUFFIX,fb.gg
+DOMAIN-SUFFIX,fburl.com
+DOMAIN-SUFFIX,fbsbx.com
+DOMAIN-SUFFIX,fbsbx.net
+DOMAIN-SUFFIX,thefacebook.com
+DOMAIN-SUFFIX,facebookbrand.com
+DOMAIN-SUFFIX,facebookmail.com
+DOMAIN-SUFFIX,fbworkmail.com
+DOMAIN-SUFFIX,facebookpay.com
+DOMAIN-SUFFIX,facebookportal.com
+DOMAIN-SUFFIX,facebooklive.com
+DOMAIN-SUFFIX,facebookgames.com
+DOMAIN-SUFFIX,freebasics.com
+DOMAIN-SUFFIX,internet.org
+# ---------------- 二、Instagram ----------------
+# 核心产品：Instagram 网页 / App / 图片视频 CDN / 短链
+DOMAIN-SUFFIX,instagram.com
+DOMAIN-SUFFIX,cdninstagram.com
+DOMAIN-SUFFIX,instagram.net
+DOMAIN-SUFFIX,cdninstagram.net
+DOMAIN-SUFFIX,ig.me
+DOMAIN-SUFFIX,igcdn.com
+DOMAIN-SUFFIX,igtv.com
+DOMAIN-SUFFIX,instagram-brand.com
+DOMAIN-SUFFIX,instagram-press.com
+DOMAIN-SUFFIX,instagram-engineering.com
+# ---------------- 三、Messenger ----------------
+# 核心产品：Messenger 网页 / App / 短链 / 开发者文档
+DOMAIN-SUFFIX,messenger.com
+DOMAIN-SUFFIX,fbmessenger.com
+DOMAIN-SUFFIX,m.me
+DOMAIN-SUFFIX,messengerdevelopers.com
+# ---------------- 四、WhatsApp ----------------
+# 核心产品：WhatsApp 网页版 / App / 媒体与消息服务器 / 短链
+DOMAIN-SUFFIX,whatsapp.com
+DOMAIN-SUFFIX,whatsapp.net
+DOMAIN-SUFFIX,whatsapp.biz
+DOMAIN-SUFFIX,wa.me
+DOMAIN-SUFFIX,whatsapp.org
+DOMAIN-SUFFIX,whatsapp.tv
+DOMAIN-SUFFIX,whatsapp.info
+DOMAIN-SUFFIX,whatsapp.cc
+DOMAIN-SUFFIX,whatsappbrand.com
+# ---------------- 五、Threads ----------------
+# 核心产品：Threads 网页 / App
+DOMAIN-SUFFIX,threads.net
+DOMAIN-SUFFIX,threads.com
+DOMAIN-SUFFIX,facebookthreads.net
+# ---------------- 六、Meta AI / Muse / Llama ----------------
+# 核心产品：Meta AI、Muse（meta.ai 旗下 AI 助手）、Llama 模型、
+DOMAIN-SUFFIX,meta.com
+DOMAIN-SUFFIX,meta.ai
+DOMAIN-SUFFIX,metaaivm.com
+DOMAIN-SUFFIX,muse.ai
+DOMAIN-SUFFIX,llama.com
+DOMAIN-SUFFIX,metaaiusercontent.com
+DOMAIN-SUFFIX,atmeta.com
+# ---------------- 七、Oculus / Meta Quest ----------------
+# 核心产品：Oculus / Meta Quest 商店、VR 内容分发、开发者与企业版
+DOMAIN-SUFFIX,oculus.com
+DOMAIN-SUFFIX,oculuscdn.com
+DOMAIN-SUFFIX,ocul.us
+DOMAIN-SUFFIX,oculusvr.com
+DOMAIN-SUFFIX,oculusrift.com
+DOMAIN-SUFFIX,oculusconnect.com
+DOMAIN-SUFFIX,oculusforbusiness.com
+DOMAIN-SUFFIX,buyoculus.com
+DOMAIN-SUFFIX,binoculus.com
+DOMAIN-SUFFIX,oculus3d.com
+DOMAIN-SUFFIX,oculusblog.com
+# ---------------- 八、Workplace ----------------
+# 核心产品：Workplace 企业协同办公（注：Meta 已宣布 Workplace
+# 将逐步关停，域名仍保留以防存量账号访问）
+DOMAIN-SUFFIX,workplace.com
+DOMAIN-SUFFIX,facebookwork.com
+DOMAIN-SUFFIX,workplaceusecases.com
+# ---------------- 九、开发者 / 广告 / 支付 ----------------
+# 开发者平台、广告投放、数据分析、开放图谱协议、登录 Kit
+# 注：graph.facebook.com、business.facebook.com 等子域名已被
+# 上方 facebook.com 的 DOMAIN-SUFFIX 覆盖，不再单列。
+DOMAIN,developers.facebook.com
+DOMAIN-SUFFIX,facebookdevelopers.com
+DOMAIN-SUFFIX,facebookads.com
+DOMAIN-SUFFIX,facebookmarketingpartners.com
+DOMAIN-SUFFIX,facebookblueprint.net
+DOMAIN-SUFFIX,accountkit.com
+DOMAIN-SUFFIX,crowdtangle.com
+DOMAIN-SUFFIX,fbthirdpartypixel.net
+DOMAIN-SUFFIX,fbthirdpartypixel.com
+DOMAIN-SUFFIX,opengraphprotocol.com
+DOMAIN-SUFFIX,opengraphprotocol.org
+DOMAIN-SUFFIX,ogp.me
+DOMAIN-SUFFIX,facebookconnect.com
+# ---------------- 十、CDN 与基础设施 ----------------
+# 图片视频 CDN、Akamai 加速节点、内部 API 与消息路由基础设施
+DOMAIN-SUFFIX,fbcdn.net
+DOMAIN-SUFFIX,fbcdn.com
+DOMAIN,fbcdn-a.akamaihd.net
+DOMAIN-SUFFIX,fna.fbcdn.net
+DOMAIN-SUFFIX,tfbnw.net
+DOMAIN-SUFFIX,internalfb.com
+DOMAIN-SUFFIX,mcrouter.net
+# ---------------- 十一、Meta 开源技术 ----------------
+# Meta 开源项目官网：React、RocksDB、HHVM / Hack、Flow、
+# Draft.js、fastText、PyTorch 生态（Bot Torch）等
+DOMAIN-SUFFIX,reactjs.org
+DOMAIN-SUFFIX,reactjs.com
+DOMAIN-SUFFIX,react.com
+DOMAIN-SUFFIX,rocksdb.org
+DOMAIN-SUFFIX,hhvm.com
+DOMAIN-SUFFIX,hacklang.org
+DOMAIN-SUFFIX,flowtype.org
+DOMAIN-SUFFIX,draftjs.org
+DOMAIN-SUFFIX,fasttext.cc
+DOMAIN-SUFFIX,botorch.org
+DOMAIN-SUFFIX,buckbuild.com
+DOMAIN-SUFFIX,recoiljs.org
+# ---------------- 十二、关键词兜底（放最后） ----------------
+# 命中 Meta 未来新增域名及各区域变体（如 facebook.com.ar、
+DOMAIN-KEYWORD,facebook
+DOMAIN-KEYWORD,instagram
+DOMAIN-KEYWORD,whatsapp
+DOMAIN-KEYWORD,oculus
+# ---------------- 十三、IP 段补充（AS32934 主干聚合段） ----------------
+# 来源：AS32934 公开 BGP 数据（whois.ipinsight.io/AS32934；
+# AS32934 共公告 200 余个 IPv4 前缀、300 余个 IPv6 前缀，此处仅收
+# 主要聚合段；完整清单见上述来源。IP 段变化频繁，仅作补充兜底，
+# 以域名规则为主；不需要时可整组删除。
+IP-CIDR,31.13.24.0/21,no-resolve
+IP-CIDR,31.13.64.0/18,no-resolve
+IP-CIDR,31.13.96.0/19,no-resolve
+IP-CIDR,45.64.40.0/22,no-resolve
+IP-CIDR,57.144.0.0/14,no-resolve
+IP-CIDR,66.220.144.0/20,no-resolve
+IP-CIDR,69.63.176.0/20,no-resolve
+IP-CIDR,69.171.224.0/19,no-resolve
+IP-CIDR,102.132.96.0/21,no-resolve
+IP-CIDR,103.4.96.0/22,no-resolve
+IP-CIDR,129.134.0.0/17,no-resolve
+IP-CIDR,157.240.0.0/17,no-resolve
+IP-CIDR,157.240.192.0/18,no-resolve
+IP-CIDR,163.70.128.0/17,no-resolve
+IP-CIDR,173.252.64.0/18,no-resolve
+IP-CIDR,173.252.96.0/19,no-resolve
+IP-CIDR,179.60.192.0/22,no-resolve
+IP-CIDR,204.15.20.0/22,no-resolve
+IP-CIDR,74.119.76.0/22,no-resolve
+IP-CIDR,185.89.216.0/23,no-resolve
+IP-CIDR,185.89.218.0/23,no-resolve
+IP-CIDR6,2a03:2880::/32,no-resolve
+IP-CIDR6,2620:0:1c00::/40,no-resolve
