@@ -1,0 +1,8 @@
+# NAME: Cue AI
+# AUTHOR: Custom
+# DESCRIPTION: Cue AI 专用代理分流规则
+# UPDATE: 2026-12-30
+
+DOMAIN-SUFFIX,cue.im,Proxy
+DOMAIN-SUFFIX,manus.im,Proxy
+DOMAIN-SUFFIX,manuscdn.com,Proxy
