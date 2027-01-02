@@ -89,7 +89,7 @@ const RISK_RE = /FAIL_BIZ_USER_RISK|RISK_USER|USER_RISK|risk_check_error|用户�
 const ALREADY_RE = /HAS_SIGN_IN|ALREADY|REPEAT|已经签到|已签到|重复助力|SHARER_HAVE_VOTED/;
 const isRisk = (s) => RISK_RE.test(String(s || ""));
 
-const VERSION = "v1.7-miniprogram-single-fix3";
+const VERSION = "v1.7-miniprogram-single-fix4";
 /* ---------------------------- 配置（全部来自环境变量） ---------------------------- */
 
 const ARG = (typeof $argument === "object" && $argument) || {};
@@ -1193,6 +1193,9 @@ class Account {
         }
         push({ name: "夺宝抽奖", text, kind: r.ok ? "ok" : "info" });
       }
+    } else if (!CONFIG.lottery) {
+      // 开关关也留一行状态，避免日志无夺宝行被误判为未触发/故障
+      push({ name: "夺宝抽奖", text: "已关闭（插件开关关，未抽）", kind: "info" });
     }
 
     const starAfter = await c.call(LUCKY.home, "1.0", {
