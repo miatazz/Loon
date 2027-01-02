@@ -89,7 +89,7 @@ const RISK_RE = /FAIL_BIZ_USER_RISK|RISK_USER|USER_RISK|risk_check_error|用户�
 const ALREADY_RE = /HAS_SIGN_IN|ALREADY|REPEAT|已经签到|已签到|重复助力|SHARER_HAVE_VOTED/;
 const isRisk = (s) => RISK_RE.test(String(s || ""));
 
-const VERSION = "v1.7-miniprogram-single-fix1";
+const VERSION = "v1.7-miniprogram-single-fix2";
 /* ---------------------------- 配置（全部来自环境变量） ---------------------------- */
 
 const ARG = (typeof $argument === "object" && $argument) || {};
@@ -344,7 +344,8 @@ class Mtop {
    * 因此优先用 alsc.user.session.ele.check（业务接口，下发用户级令牌），
    * 公共接口仅作最后兜底。
    */
-  async prime() {
+  async prime(force) {
+    if (force) { this.set("_m_h5_tk", ""); this.set("_m_h5_tk_enc", ""); }
     if (this.token) return true;
 
     const bizPath =
@@ -366,7 +367,7 @@ class Mtop {
       } catch (err) {
         log("[net] 握手 " + PRIME_API + " 失败：" + String((err && err.message) || err).slice(0, 80));
       }
-      if (this.token) return true;
+      if (this.token) { log("[令牌] _m_h5_tk 申领成功（业务接口）"); return true; }
 
       // 兜底：公共接口（游客令牌，仅当业务接口完全拿不到令牌时用）
       if (i >= 1) {
@@ -378,10 +379,11 @@ class Mtop {
         } catch (err) {
           /* 忽略 */
         }
-        if (this.token) return true;
+        if (this.token) { log("[令牌] _m_h5_tk 申领成功（公共接口兜底）"); return true; }
       }
       await sleep(500);
     }
+    log("[令牌] _m_h5_tk 申领失败：握手响应未下发令牌（Set-Cookie 未命中）");
     return false;
   }
 
@@ -405,14 +407,13 @@ class Mtop {
 
   /** 收 Set-Cookie 里的 _m_h5_tk / _m_h5_tk_enc */
   absorb(headers) {
-    const lines = (headers && headers["set-cookie"]) || [];
-    for (const line of lines) {
-      const [pair] = String(line).split(";");
-      const eq = pair.indexOf("=");
-      if (eq <= 0) continue;
-      const name = pair.slice(0, eq).trim();
-      if (name === "_m_h5_tk" || name === "_m_h5_tk_enc") this.set(name, pair.slice(eq + 1).trim());
-    }
+    // Loon resp.headers 的 set-cookie 可能是合并成一条字符串（多段以逗号连接），
+    // 不像 Node 是数组；用正则从整段里提取，避免只取到第一段丢掉 _m_h5_tk
+    const raw = (headers && headers["set-cookie"]) || [];
+    const text = (Array.isArray(raw) ? raw.join("\n") : String(raw));
+    const re = /(?:^|[,;\n]\s*)(_m_h5_tk_enc|_m_h5_tk)=([^;,\s]+)/g;
+    let m;
+    while ((m = re.exec(text))) { if (m[2]) this.set(m[1], m[2]); }
   }
 
   /* ---- 请求 ---- */
@@ -480,7 +481,7 @@ class Mtop {
       }
       if (/TOKEN_EMPTY|TOKEN_EXOIRED|TOKEN_EXPIRED/i.test(ret)) {
         // 首次请求必然拿不到 token：调业务接口握手拿用户级 _m_h5_tk 后重试
-        await this.prime().catch(() => {});
+        await this.prime(true).catch(() => {});
         await sleep(400);
         continue;
       }
@@ -838,6 +839,7 @@ class Account {
     const unb = /unb=(\d+)/.exec(cookie);
     this.uid = o.id || (unb ? unb[1] : "");
     this.alias = o.alias || maskUid(this.uid) || "账号";
+    this.raw = o;
   }
 
   async run() {
@@ -1308,6 +1310,8 @@ async function main() {
   let result;
   try { result = await acc.run(); }
   catch (err) { result = { lines: [{ name: "异常", text: String((err && err.message) || err).slice(0, 120), kind: "warn" }], requests: 0 }; }
+  // 把申领/刷新后的 _m_h5_tk 等 Cookie 写回存储，下轮直接带令牌跑
+  try { const e = loadStored() || acc.raw || {}; e.cookie = acc.client.cookie; STORE.write(JSON.stringify(e), ACCOUNT_KEY); } catch (e) {}
   render(acc.alias, result.lines, result.streamed);
   const lines = result.lines || [];
   const ok = !lines.some((l) => l.kind === "warn");
@@ -1342,6 +1346,12 @@ function capture() {
   const entry = same ? prev : { id: String(id) };
   const changed = entry.cookie !== cookie;
   entry.cookie = cookie;
+  // 小程序请求常不带 _m_h5_tk：保留此前申领到的令牌，避免重抓把令牌清掉
+  for (const tn of ["_m_h5_tk", "_m_h5_tk_enc"]) {
+    if (!cookieVal(cookie, tn) && prev && cookieVal(prev.cookie, tn)) {
+      entry.cookie += "; " + tn + "=" + cookieVal(prev.cookie, tn);
+    }
+  }
   entry.alias = maskUid(String(id));
   const x5 = cookieVal(cookie, "x5sec");
   if (x5) entry.x5sec = x5; else if (!same) delete entry.x5sec;
