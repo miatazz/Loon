@@ -89,7 +89,7 @@ const RISK_RE = /FAIL_BIZ_USER_RISK|RISK_USER|USER_RISK|risk_check_error|用户�
 const ALREADY_RE = /HAS_SIGN_IN|ALREADY|REPEAT|已经签到|已签到|重复助力|SHARER_HAVE_VOTED/;
 const isRisk = (s) => RISK_RE.test(String(s || ""));
 
-const VERSION = "v1.7-miniprogram";
+const VERSION = "v1.7-miniprogram-fix1";
 /* ---------------------------- 配置（全部来自环境变量） ---------------------------- */
 
 const ARG = (typeof $argument === "object" && $argument) || {};
@@ -225,11 +225,11 @@ function pickNumber(...vals) {
 
 /* ---------------------------- 传输（Loon $httpClient） ---------------------------- */
 
-function request(host, pathname, options) {
-  const opts = options || {};
+function requestOnce(host, pathname, opts) {
   const headers = Object.assign({ "accept": "application/json" }, opts.headers || {});
   return new Promise((resolve, reject) => {
-    const req = { url: "https://" + host + pathname, headers, timeout: 20 };
+    // Loon 官方文档：timeout 单位毫秒（默认5000）；node 可填 DIRECT 指定直连，避免分流送代理节点
+    const req = { url: "https://" + host + pathname, headers, timeout: 15000, node: "DIRECT", "auto-cookie": false };
     const cb = (err, resp, data) => {
       if (err) { reject(new Error(String((err && err.message) || err))); return; }
       const status = (resp && resp.status) || 0;
@@ -245,6 +245,18 @@ function request(host, pathname, options) {
     if ((opts.method || "GET") === "POST") $httpClient.post(Object.assign(req, { body: opts.body || "" }), cb);
     else $httpClient.get(req, cb);
   });
+}
+
+async function request(host, pathname, options) {
+  const opts = options || {};
+  const label = opts.label || (host + pathname.split("?")[0]);
+  try {
+    return await requestOnce(host, pathname, opts);
+  } catch (err) {
+    log("[net] " + label + " 失败（" + String((err && err.message) || err).slice(0, 80) + "），重试一次");
+    await sleep(800);
+    return requestOnce(host, pathname, opts);
+  }
 }
 
 let requestImpl = request;
@@ -348,11 +360,11 @@ class Mtop {
       // 第一优先：业务接口（用户级令牌）
       try {
         const res = await requestImpl(GATEWAY, bizPath, Object.assign({
-          headers: this.headers({ "user-agent": this.ua || CONFIG.ua || UA }),
+          headers: this.headers({ "user-agent": this.ua || CONFIG.ua || UA }), label: GATEWAY + " " + PRIME_API,
         }, this.mp ? { method: "POST", body: "" } : {}));
         this.absorb(res.headers);
       } catch (err) {
-        /* 网络抖动忽略，下一轮再试 */
+        log("[net] 握手 " + PRIME_API + " 失败：" + String((err && err.message) || err).slice(0, 80));
       }
       if (this.token) return true;
 
@@ -448,7 +460,14 @@ class Mtop {
       if (this.mp) headers["x-eleme-requestid"] = Array.from({length:32},()=>"0123456789ABCDEF"[Math.floor(Math.random()*16)]).join("") + "|" + t;
 
       this.requests += 1;
-      const res = await requestImpl(GATEWAY, pathname, this.mp ? { headers, method: "POST", body: "" } : { headers });
+      let res;
+      try {
+        res = await requestImpl(GATEWAY, pathname, this.mp ? { headers, method: "POST", body: "", label: GATEWAY + " " + api } : { headers, label: GATEWAY + " " + api });
+      } catch (err) {
+        const msg = String((err && err.message) || err).slice(0, 100);
+        log("[net] " + api + " 网络失败（已重试）：" + msg);
+        return { ok: false, ret: "网络异常 " + api + "：" + msg, data: {}, raw: {}, networkError: true };
+      }
       this.absorb(res.headers);
 
       const body = res.json || {};
@@ -1343,7 +1362,7 @@ if (typeof $request !== "undefined" && $request && $request.url) {
   finish();
 } else if (ARG.__test) {
   globalThis.__SHANGOU_TEST__ = { md5, Mtop, Account, loadAccounts, loadStored, capture, main, runTaskScene,
-    setTransport: (fn) => { requestImpl = fn; } };
+    setTransport: (fn) => { requestImpl = fn; }, request };
 } else {
   main().catch((err) => log("[淘宝闪购] fatal " + String((err && err.stack) || err))).then(finish, finish);
 }
