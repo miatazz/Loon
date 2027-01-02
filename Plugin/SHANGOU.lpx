@@ -4,7 +4,7 @@
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b8/5f/bf/b85fbfce-d687-50ea-12dd-7f9a04bcc568/AppIcon_new-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg
 #!loon_version = 3.5.1(983)
 #!date = 2027-01-02
-#!version = 1.2.0
+#!version = 1.3.0
 
 [Argument]
 lat = input,39.90923,type=number,tag=纬度,desc=建议改成自己所在位置的纬度，影响券池与投放校验
@@ -14,7 +14,7 @@ lottery = switch,false,type=boolean,tag=幸运星夺宝,desc=原版可选夺宝�
 
 [Script]
 request if ${url} ~= /^https?:\/\/(waimai-guide|tb)\.ele\.me\// then script("https://raw.githubusercontent.com/miatazz/Loon/main/JS/SHANGOU.js", {${lat}, ${lng}, ${cityId}, ${lottery}}) with tag="淘宝闪购抓取", timeout=30
-cron "20 9 * * *" then script("https://raw.githubusercontent.com/miatazz/Loon/main/JS/SHANGOU.js", {${lat}, ${lng}, ${cityId}, ${lottery}}) with tag="淘宝闪购幸运星", timeout=900
+cron "20 9 * * *" then script("https://raw.githubusercontent.com/miatazz/Loon/main/JS/SHANGOU.js", {${lat}, ${lng}, ${cityId}, ${lottery}}) with tag="淘宝闪购幸运星", timeout=1800
 
 [MitM]
 hostname = waimai-guide.ele.me, tb.ele.me

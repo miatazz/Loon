@@ -89,7 +89,7 @@ const RISK_RE = /FAIL_BIZ_USER_RISK|RISK_USER|USER_RISK|risk_check_error|用户�
 const ALREADY_RE = /HAS_SIGN_IN|ALREADY|REPEAT|已经签到|已签到|重复助力|SHARER_HAVE_VOTED/;
 const isRisk = (s) => RISK_RE.test(String(s || ""));
 
-const VERSION = "v1.7-miniprogram-single-fix2";
+const VERSION = "v1.7-miniprogram-single-fix3";
 /* ---------------------------- 配置（全部来自环境变量） ---------------------------- */
 
 const ARG = (typeof $argument === "object" && $argument) || {};
@@ -1010,48 +1010,35 @@ class Account {
     const sq = await c.call(LUCKY.signQuery, "1.0", {
       bizScene: LUCKY.bizScene, latitude: c.lat, longitude: c.lng,
     }, { asac: ASAC.PAGEVIEW });
-    const sqData = (sq.data && sq.data.data) || (sq.data || {}).data || {};
-    const signModule = Object.keys(sqData).length
-      ? { success: true, data: sqData }
-      : (lh.signIn || {});
-    const sd = signModule.data || {};
-    const signPayload = (sd.signInQueryPrizeDTOS || []).find((x) => x && x.today) || {};
-    const strategy = sd.signInRewardStrategy || "";
-    const liveCopyId = (sd.extInfo || {}).copyId || ((signPayload.extInfo || {}).copyId) || "";
+    // 双源取签到数据：homepage signIn 组件（Python 实测版 v1.6.2 取 copyId 处）+
+    // querysignin 专用接口；任一源有今日数据就用，copyId 两源互补
+    const unwrapSign = (mod) => {
+      if (!mod || typeof mod !== "object") return {};
+      if (mod.data && typeof mod.data === "object" && (mod.data.signInQueryPrizeDTOS || mod.data.extInfo)) return mod.data;
+      if (mod.signInQueryPrizeDTOS || mod.extInfo) return mod;
+      if (mod.data && typeof mod.data === "object") return mod.data;
+      return {};
+    };
+    const homeSd = unwrapSign(lh.signIn);
+    const sqSd = unwrapSign(sq.data);
+    const pickToday = (d) => (d.signInQueryPrizeDTOS || []).find((x) => x && x.today) || {};
+    const homeToday = pickToday(homeSd);
+    const sqToday = pickToday(sqSd);
+    const sd = Object.keys(sqToday).length ? sqSd : homeSd;
+    const signPayload = Object.keys(sqToday).length ? sqToday : homeToday;
+    const strategy = sd.signInRewardStrategy || homeSd.signInRewardStrategy || sqSd.signInRewardStrategy || "";
+    const liveCopyId = ((signPayload.extInfo || {}).copyId) || (sd.extInfo || {}).copyId ||
+      ((homeToday.extInfo || {}).copyId) || (homeSd.extInfo || {}).copyId ||
+      ((sqToday.extInfo || {}).copyId) || (sqSd.extInfo || {}).copyId || "";
     const cache = loadCache();
     if (liveCopyId && cache.copyId !== liveCopyId) {
-      cache.copyId = liveCopyId;      // 组件正常时刷新缓存，供下次查询失败兜底
+      cache.copyId = liveCopyId;
       saveCache(cache);
     }
     const copyId = liveCopyId || cache.copyId || "";
-    const award = ((signPayload.extInfo || {}).stageAward || [])[0] || {};
     let luckySign = "今日无签到模块";
 
-    if (signModule.success === false) {
-      // 查询组件偶发失败（服务端抖动/已签过），不能直接跳过：直连签到接口兜底
-      const errCode = signModule.errorCode || "";
-      if (!DRY && !c.riskSign && copyId && /SIGN_IN_QUERY_FAILED|SYSTEM|UNKNOWN/i.test(errCode)) {
-        const fbPayload = { bizScene: LUCKY.bizScene, latitude: c.lat, longitude: c.lng };
-        if (copyId) fbPayload.copyId = copyId;   // 用缓存 copyId 兜底
-        const fb = await c.call(LUCKY.signInOnly, "1.0", fbPayload, { asac: ASAC.SIGNIN });
-        const fd = (fb.data && fb.data.data) || fb.data || {};
-        const msg = [fd.errorMsg, fd.errorCode, fb.ret].filter(Boolean).join(" | ");
-        if (fb.ok) {
-          const rewards = fd.rewards || [];
-          const sum = rewards.reduce((n, it) => n + pickNumber(it.equityValue, it.prizeValue, it.value), 0);
-          luckySign = "签到成功（兜底直连）：今日 +" + sum + " 星";
-        } else if (/ALREADY|已签到|HAS_SIGN/i.test(msg)) {
-          luckySign = "今日已签到";
-        } else {
-          luckySign = "签到未成 " + msg.slice(0, 26);
-        }
-      } else if (/SIGN_IN_QUERY_FAILED/.test(errCode)) {
-        // 服务端该账号签到组件返回失败（多为今日已签或活动侧抖动），无 copyId 时无法强签
-        luckySign = copyId ? "签到组件查询失败，跳过" : "签到组件查询失败（无 copyId，活动侧返回）";
-      } else {
-        luckySign = "签到模块异常 " + errCode.slice(0, 24);
-      }
-    } else if (signPayload.signIn) {
+    if (signPayload.signIn) {
       const dayIdx = pickNumber(signPayload.dayNo, 1);
       const cycle = pickNumber((sd.extInfo || {}).signInCycleDays, 0);
       const gotValue = (((signPayload.extInfo || {}).stageAward || [])[0] || {}).value || "";
@@ -1059,11 +1046,12 @@ class Account {
         (gotValue ? "，今日奖励 " + gotValue + " 星" : "") + "）";
     } else if (DRY) {
       luckySign = "待签到（dry 未提交）";
-    } else if (!c.riskSign && copyId) {
-      const payload = { bizScene: LUCKY.bizScene, latitude: c.lat, longitude: c.lng, copyId };
-      for (const k of ["actCode", "sceneCode", "prizeMark", "signInDay"]) {
-        if (award[k] !== undefined && award[k] !== "") payload[k] = award[k];
-      }
+    } else if (!c.riskSign) {
+      // 无 copyId 也直连签到接口试（Python 实测版行为）：payload 只带
+      // bizScene+坐标(+copyId)，额外带 actCode/sceneCode/prizeMark/signInDay
+      // 现在会报 FAIL_BIZ_REWARD_MODE_NOT_SIGNIN_AND_RECEIVE（2026-12-12 实测）
+      const payload = { bizScene: LUCKY.bizScene, latitude: c.lat, longitude: c.lng };
+      if (copyId) payload.copyId = copyId;
       const order = strategy === "SIGNIN_AND_RECEIVE"
         ? [LUCKY.signInReceive, LUCKY.signInOnly]
         : [LUCKY.signInOnly, LUCKY.signInReceive];
@@ -1079,17 +1067,10 @@ class Account {
           luckySign = "签到成功：连签第 " + dayIdx + " 天" + (cycle > 1 ? "（周期 " + cycle + " 天）" : "") + "，今日 +" + sum + " 星";
           break;
         }
-        // 服务端常把业务码放在 data.errorCode，ret 只有 UNKNOWN_FAIL_CODE，这里合并判断
         lastMsg = [d.errorMsg, d.errorCode, r.ret].filter(Boolean).join(" | ");
-        if (/ALREADY|已签到|REPEAT|HAS_SIGN/i.test(lastMsg)) {
-          luckySign = "今日已签到";
-          break;
-        }
-        if (isRisk(lastMsg)) {
-          luckySign = "签到被拦（" + lastMsg.slice(0, 20) + "），下轮重试";
-          break;
-        }
-        if (/REWARD_MODE|不支持独立领奖|ILLEGAL_ARGUMENT/i.test(lastMsg)) continue; // 换下一个接口
+        if (/ALREADY|已签到|REPEAT|HAS_SIGN/i.test(lastMsg)) { luckySign = "今日已签到"; break; }
+        if (isRisk(lastMsg)) { luckySign = "签到被拦（" + lastMsg.slice(0, 20) + "），下轮重试"; break; }
+        if (/REWARD_MODE|不支持独立领奖|ILLEGAL_ARGUMENT/i.test(lastMsg)) continue;
         luckySign = "签到未成 " + lastMsg.slice(0, 26);
         break;
       }
@@ -1177,18 +1158,40 @@ class Account {
     }
     if (!CONFIG.tasks) push({ name: "任务领奖", text: taskText, kind: "info" });
 
-    /* 夺宝（可选） */
+    /* 夺宝（可选）：入参逆向自 engage-hub 前端包（Python 实测版 v1.6.2）——
+       缺 componentId/bizCode/extParams 或 bizScene 写 interact_center 会 FAIL_SYS_BIZPARAM_MISSED */
     if (CONFIG.lottery && !DRY) {
-      const lot = (((lh.resource || {}).data || {}).INTERACT_CENTER_LOTTERY || [])[0] || {};
-      if (lot.actId) {
+      const lots = (((lh.resource || {}).data || {}).INTERACT_CENTER_LOTTERY || [])
+        .filter((x) => x && x.actId && x.componentId);
+      if (!lots.length) {
+        push({ name: "夺宝抽奖", text: "本次无夺宝入口", kind: "info" });
+      }
+      for (const lot of lots) {
         const r = await c.call(LUCKY.lotteryDraw, "1.0", {
-          bizScene: LUCKY.bizScene,
           actId: lot.actId,
-          latitude: c.lat,
-          longitude: c.lng,
+          componentId: lot.componentId,
+          bizScene: "INTERACT_CENTER_LOT",
+          bizCode: "INTERACT_CENTER_LOT",
+          longitude: String(c.lng),
+          latitude: String(c.lat),
+          extParams: JSON.stringify({ desc: "幸运福利" }),
         }, { asac: ASAC.LOTTERY });
         const d = (r.data && r.data.data) || r.data || {};
-        push({ name: "夺宝抽奖", text: r.ok ? "已抽" : ((d.errorMsg || r.ret) + "").slice(0, 26), kind: r.ok ? "ok" : "info" });
+        let text;
+        if (r.ok) {
+          const items = Array.isArray(d) ? d : [d];
+          const names = items.map((it) => {
+            const info = (it && (it.materialInfo || it.rightMaterialInfoDTO)) || {};
+            const dis = (it && it.discountInfo) || {};
+            return info.title || dis.benefitType || (it && it.prizeType) || "奖励";
+          }).filter(Boolean);
+          text = "已抽：" + (names.join("、") || "奖励");
+        } else {
+          text = String(d.errorMsg || r.ret || "").slice(0, 40);
+          if (/NO_ENOUGH_REMAIN|CHANCE|已抽完|次数/.test(text)) text = "今日次数已用完";
+          else if (/未中奖|NO_DECISION_STRATEGY|NOT_WINNING/.test(text)) text = "未中奖";
+        }
+        push({ name: "夺宝抽奖", text, kind: r.ok ? "ok" : "info" });
       }
     }
 
