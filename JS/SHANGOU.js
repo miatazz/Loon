@@ -1,11 +1,11 @@
 /*
-淘宝闪购幸运星（Loon 多账号版）
+淘宝闪购幸运星（Loon 单账号版）
 原作者：Mist，源自 yang7758258/ohhh_QL-Script shangou_daily.js v1.7（2026-12-22，青龙版）
-转换说明：业务逻辑、接口、签名与任务顺序与原版一致；仅把 Node/青龙接口换成 Loon 接口并改多账号存储。
+转换说明：业务逻辑、接口、签名与任务顺序与原版一致；仅把 Node/青龙接口换成 Loon 接口，单账号存储（抓到覆盖）。
 与原版差异（明示）：移除作者助力 P2P 模块（原版默认先助作者）、住宅代理与平板桥接（Loon 不适用，请求走手机出口）、
 环境变量改插件参数（经纬度/城市/夺宝开关）；x5sec 改为抓取时自动存入对应账号。
 仅供个人学习与自用，版权归原作者所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
-抓取：开启插件与 MitM 后，打开微信「饿了么」小程序或淘宝闪购，登录后进入会员/幸运星页自动抓 Cookie，每个账号各一次。
+抓取：开启插件与 MitM 后，打开微信「饿了么」小程序或淘宝闪购，登录后进入会员/幸运星页自动抓 Cookie，重新抓取会覆盖旧账号；旧多账号版已抓的第一个账号自动迁移，不用重抓。
 定时 09:20（插件内置 cron，不要再单独加远程定时脚本，会跑两次）。幸运星领奖可能被滑块/风控拦截，通知会如实报。
 */
 "use strict";
@@ -89,7 +89,7 @@ const RISK_RE = /FAIL_BIZ_USER_RISK|RISK_USER|USER_RISK|risk_check_error|用户�
 const ALREADY_RE = /HAS_SIGN_IN|ALREADY|REPEAT|已经签到|已签到|重复助力|SHARER_HAVE_VOTED/;
 const isRisk = (s) => RISK_RE.test(String(s || ""));
 
-const VERSION = "v1.7-miniprogram-fix1";
+const VERSION = "v1.7-miniprogram-single-fix1";
 /* ---------------------------- 配置（全部来自环境变量） ---------------------------- */
 
 const ARG = (typeof $argument === "object" && $argument) || {};
@@ -1207,14 +1207,25 @@ class Account {
 
 /* ---------------------------- 账号解析 ---------------------------- */
 
-const ACCOUNTS_KEY = "shangou_accounts_multi";
+const ACCOUNT_KEY = "shangou_account_single";
+const LEGACY_MULTI_KEY = "shangou_accounts_multi";
 function loadStored() {
   try {
-    const arr = JSON.parse(STORE.read(ACCOUNTS_KEY) || "[]");
-    return Array.isArray(arr) ? arr.filter((a) => a && a.cookie) : [];
-  } catch (e) { return []; }
+    const o = JSON.parse(STORE.read(ACCOUNT_KEY) || "null");
+    if (o && o.cookie) return o;
+  } catch (e) {}
+  // 迁移旧多账号版已抓凭据：取第一个账号写入单账号存储，不用重抓
+  try {
+    const arr = JSON.parse(STORE.read(LEGACY_MULTI_KEY) || "[]");
+    if (Array.isArray(arr) && arr[0] && arr[0].cookie) {
+      STORE.write(JSON.stringify(arr[0]), ACCOUNT_KEY);
+      log("[淘宝闪购] 已迁移旧版已抓账号（单账号），不用重抓");
+      return arr[0];
+    }
+  } catch (e) {}
+  return null;
 }
-function loadAccounts() { return loadStored().map((o) => new Account(o)); }
+function loadAccount() { const o = loadStored(); return o ? new Account(o) : null; }
 
 /* ---------------------------- 输出 ---------------------------- */
 
@@ -1286,29 +1297,24 @@ function render(alias, lines, streamed) {
 /* ---------------------------- 入口 ---------------------------- */
 
 async function main() {
-  const accounts = loadAccounts();
-  if (!accounts.length) {
-    const msg = "尚未抓到账号：开启插件与 MitM 后，打开微信「饿了么」小程序或淘宝闪购页面，登录后进入会员/幸运星页自动抓取 Cookie；每个账号各打开一次。";
+  const acc = loadAccount();
+  if (!acc) {
+    const msg = "尚未抓到账号：开启插件与 MitM 后，打开微信「饿了么」小程序或淘宝闪购页面，登录后进入会员/幸运星页自动抓取 Cookie。";
     log("[淘宝闪购] " + msg);
-    try { $notification.post("淘宝闪购幸运星 0/0", "未抓到账号", msg); } catch (e) {}
+    try { $notification.post("淘宝闪购幸运星 0/1", "未抓到账号", msg); } catch (e) {}
     return;
   }
-  log("淘宝闪购每日任务 " + VERSION + " · " + accounts.length + " 个账号");
-  const results = [];
-  for (let i = 0; i < accounts.length; i += 1) {
-    const acc = accounts[i];
-    let result;
-    try { result = await acc.run(); }
-    catch (err) { result = { lines: [{ name: "异常", text: String((err && err.message) || err).slice(0, 120), kind: "warn" }], requests: 0 }; }
-    render(acc.alias, result.lines, result.streamed);
-    results.push({ alias: acc.alias, lines: result.lines || [] });
-    if (i < accounts.length - 1) await sleep(CONFIG.delay * 1000);
-  }
-  const okCount = results.filter((r) => !r.lines.some((l) => l.kind === "warn")).length;
-  const firstWarn = results.flatMap((r) => r.lines.filter((l) => l.kind === "warn").map((l) => r.alias + " " + l.name + "：" + l.text))[0] || "";
-  const body = results.map((r) => "【" + r.alias + "】\n" + r.lines.map((l) => "· " + l.name + " " + l.text).join("\n")).join("\n\n");
+  log("淘宝闪购每日任务 " + VERSION + " · 单账号 " + acc.alias);
+  let result;
+  try { result = await acc.run(); }
+  catch (err) { result = { lines: [{ name: "异常", text: String((err && err.message) || err).slice(0, 120), kind: "warn" }], requests: 0 }; }
+  render(acc.alias, result.lines, result.streamed);
+  const lines = result.lines || [];
+  const ok = !lines.some((l) => l.kind === "warn");
+  const firstWarn = lines.filter((l) => l.kind === "warn").map((l) => l.name + "：" + l.text)[0] || "";
+  const body = lines.map((l) => "· " + l.name + " " + l.text).join("\n");
   log(body);
-  try { $notification.post("淘宝闪购幸运星 " + okCount + "/" + results.length, firstWarn.slice(0, 80), body); } catch (e) {}
+  try { $notification.post("淘宝闪购幸运星 " + (ok ? "1/1" : "0/1"), firstWarn.slice(0, 80), body); } catch (e) {}
 }
 
 /* ---------------------------- 抓取 Cookie ---------------------------- */
@@ -1330,28 +1336,27 @@ function capture() {
   if (!cookie || cookie.length < 40) return;
   const id = cookieVal(cookie, "unb") || cookieVal(cookie, "UTUSER") || cookieVal(cookie, "USERID") || cookieVal(cookie, "userId");
   if (!id) return; // 未登录/游客请求不存，避免空账号
-  const list = loadStored();
-  const idx = list.findIndex((a) => String(a.id) === String(id));
-  const isNew = idx < 0;
-  const entry = isNew ? { id: String(id) } : list[idx];
+  const prev = loadStored();
+  const isNew = !prev;
+  const same = prev && String(prev.id) === String(id);
+  const entry = same ? prev : { id: String(id) };
   const changed = entry.cookie !== cookie;
   entry.cookie = cookie;
   entry.alias = maskUid(String(id));
   const x5 = cookieVal(cookie, "x5sec");
-  if (x5) entry.x5sec = x5;
+  if (x5) entry.x5sec = x5; else if (!same) delete entry.x5sec;
   const umt = hdr(headers, "x-umt"); if (umt) entry.umt = umt;
   const utdid = hdr(headers, "x-utdid"); if (utdid) entry.utdid = utdid;
   const eleUa = hdr(headers, "x-ele-ua"); if (eleUa) entry.eleUa = eleUa;
   entry.updatedAt = Date.now();
-  if (isNew) list.push(entry); else list[idx] = entry;
-  STORE.write(JSON.stringify(list), ACCOUNTS_KEY);
-  log("[淘宝闪购] CK " + (isNew ? "新增账号" : changed ? "已更新" : "未变化") + "，共 " + list.length + " 个账号" + (x5 ? "，含 x5sec" : ""));
+  STORE.write(JSON.stringify(entry), ACCOUNT_KEY);
+  log("[淘宝闪购] CK " + (isNew ? "已获取" : same ? (changed ? "已更新" : "未变化") : "已覆盖为新账号") + "（单账号）" + (x5 ? "，含 x5sec" : ""));
   const gap = 10 * 60 * 1000;
   if ((isNew || changed) && Date.now() - Number(entry.lastCapNotifyAt || 0) > gap) {
     entry.lastCapNotifyAt = Date.now();
-    STORE.write(JSON.stringify(list), ACCOUNTS_KEY);
-    try { $notification.post("淘宝闪购幸运星", isNew ? "CK 已获取（新账号）" : "CK 已自动刷新",
-      entry.alias + " 登录态已保存，当前共 " + list.length + " 个账号" + (x5 ? "（含 x5sec）" : "")); } catch (e) {}
+    STORE.write(JSON.stringify(entry), ACCOUNT_KEY);
+    try { $notification.post("淘宝闪购幸运星", isNew ? "CK 已获取" : same ? "CK 已自动刷新" : "CK 已覆盖为新账号",
+      entry.alias + " 登录态已保存（单账号）" + (x5 ? "（含 x5sec）" : "")); } catch (e) {}
   }
 }
 
@@ -1361,7 +1366,7 @@ if (typeof $request !== "undefined" && $request && $request.url) {
   try { capture(); } catch (e) { log("[淘宝闪购] 抓取异常 " + String((e && e.message) || e)); }
   finish();
 } else if (ARG.__test) {
-  globalThis.__SHANGOU_TEST__ = { md5, Mtop, Account, loadAccounts, loadStored, capture, main, runTaskScene,
+  globalThis.__SHANGOU_TEST__ = { md5, Mtop, Account, loadAccount, loadStored, capture, main, runTaskScene,
     setTransport: (fn) => { requestImpl = fn; }, request };
 } else {
   main().catch((err) => log("[淘宝闪购] fatal " + String((err && err.stack) || err))).then(finish, finish);
