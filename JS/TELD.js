@@ -483,13 +483,12 @@ function teldCapture() {
     let changed = false;
     let tokenUpdated = false;
     if (map.telda && map.telda !== st.telda) {
-        const ne = teldExp(map.telda);
-        if (ne >= (st.teldaExp || 0)) {
-            st.telda = map.telda;
-            st.teldaExp = ne;
-            changed = true;
-            tokenUpdated = true;
-        }
+        // 用户主动打开小程序的 Cookie 为准：cron 刷新轮换后小程序仍发旧 Cookie，
+        // 旧逻辑按 exp 比较会静默忽略，导致 CK 失效后重抓也修不好。
+        st.telda = map.telda;
+        st.teldaExp = teldExp(map.telda);
+        changed = true;
+        tokenUpdated = true;
     }
     if (map.teldb && map.teldb !== st.teldb) {
         st.teldb = map.teldb;
@@ -509,20 +508,23 @@ function teldCapture() {
         st.cityCode = city;
         changed = true;
     }
-    if (!changed) return;
-    st.capturedAt = Date.now();
+    const now = Date.now();
+    const throttle = now - (st.ckNotifyAt || 0) < 60000;
+    if (!changed && throttle) return;
+    if (changed) st.capturedAt = now;
     const first = !st.ckNotified && !!st.telda && !!st.teldb;
     if (first) st.ckNotified = true;
+    if (!throttle) st.ckNotifyAt = now;
     teldSave(st);
-    teldLog("CK " + (tokenUpdated ? "已更新" : "已保存") + (first ? "（首次）" : ""));
-    if (first) {
+    teldLog("CK " + (changed ? (tokenUpdated ? "已更新" : "已保存") : "已确认（与已存一致）") + (first ? "（首次）" : ""));
+    if (!throttle) {
         const chosen = teldChosenName(st);
-        if (chosen) teldNotify("CK 获取成功", "按小程序里的奖品打卡：" + chosen + "\n每日 08:25 自动签到并刷新凭证（当前共 " + teldLoadRaw().length + " 个账号）");
-        else teldNotify("CK 获取成功", "登录态已保存（当前共 " + teldLoadRaw().length + " 个账号）\n请打开小程序 →「我的」→「签到」选好奖品并开始打卡，之后每天自动签这一个");
+        if (chosen) teldNotify(changed ? "CK 获取成功" : "CK 已确认", "按小程序里的奖品打卡：" + chosen + "\n每日 08:25 自动签到并刷新凭证（当前共 " + teldLoadRaw().length + " 个账号）");
+        else teldNotify(changed ? "CK 获取成功" : "CK 已确认", "登录态已保存（当前共 " + teldLoadRaw().length + " 个账号）\n请打开小程序 →「我的」→「签到」选好奖品并开始打卡，之后每天自动签这一个");
     }
 }
 
-function teldHttp(opts){return new Promise((resolve,reject)=>{const cb=(err,resp,data)=>{if(err)reject(new Error(String(err)));else resolve({statusCode:resp&&(resp.status||resp.statusCode),body:data});};if((opts.method||"GET").toUpperCase()==="POST")$httpClient.post({url:opts.url,headers:opts.headers,body:opts.body},cb);else $httpClient.get({url:opts.url,headers:opts.headers},cb);});}
+function teldHttp(opts){return new Promise((resolve,reject)=>{const cb=(err,resp,data)=>{if(err)reject(new Error(String(err)));else resolve({statusCode:resp&&(resp.status||resp.statusCode),body:data});};if((opts.method||"GET").toUpperCase()==="POST")$httpClient.post({url:opts.url,headers:opts.headers,body:opts.body,timeout:15000,node:"DIRECT"},cb);else $httpClient.get({url:opts.url,headers:opts.headers,timeout:15000,node:"DIRECT"},cb);});}
 async function teldRequest(url, body) {
     const headers = {
         "Accept": "application/json, text/plain, */*",
