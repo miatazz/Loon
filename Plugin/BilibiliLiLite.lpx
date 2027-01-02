@@ -1,0 +1,14 @@
+#!name = 重定向到轻哩
+#!desc = 浏览器打开 B 站 BV 视频、番剧、UP 主空间、直播间和首页时跳转到轻哩。微信和 QQ 保留网页，符合条件时显示「在轻哩打开」。需开启脚本和 MITM，首次启用需能访问 raw.githubusercontent.com。仅供个人学习与自用，版权归原作者衍远（Yanyuan324）所有；如有侵权请联系删除，将立即删除相关文件，必要时删库。
+#!author = 衍远（Yanyuan324）
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/08/85/ec/0885ec31-7659-e2be-505b-03b2af2405a1/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.jpg
+#!loon_version = 3.5.1(983)
+#!version = 1.0.0
+#!date = 2027-01-02
+
+[Script]
+request if ${url} ~= /^https?:\/\/(?:(?:(?:www|m)\.)?bilibili\.com\/(?:(?:video\/BV[0-9A-Za-z]+|bangumi\/play\/(?:ep|ss)[0-9]+)\/?)?|(?:space|live)\.bilibili\.com\/(?:[0-9]+\/?)?)(?:\?[^\x23]*)?$/ then script("https://raw.githubusercontent.com/Yanyuan324/YanYuan-plugins/af0d1eca73a1900378c5fed10e00a5d7da31c43a/loon/%E9%87%8D%E5%AE%9A%E5%90%91%E5%88%B0%E8%BD%BB%E5%93%A9.js") with tag="LiLite-Redirect", timeout=30
+response if ${url} ~= /^https?:\/\/(?:(?:(?:www|m)\.)?bilibili\.com\/(?:(?:video\/BV[0-9A-Za-z]+|bangumi\/play\/(?:ep|ss)[0-9]+)\/?)?|(?:space|live)\.bilibili\.com\/(?:[0-9]+\/?)?)(?:\?[^\x23]*)?$/ then script("https://raw.githubusercontent.com/Yanyuan324/YanYuan-plugins/af0d1eca73a1900378c5fed10e00a5d7da31c43a/loon/%E9%87%8D%E5%AE%9A%E5%90%91%E5%88%B0%E8%BD%BB%E5%93%A9.js") with tag="LiLite-WebView", timeout=30, requires_body=true
+
+[MitM]
+hostname = bilibili.com, www.bilibili.com, m.bilibili.com, space.bilibili.com, live.bilibili.com
